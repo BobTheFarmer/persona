@@ -43,6 +43,7 @@ export async function getEmbeddingNeighborCF(
     JOIN users u ON tp.user_id = u.id
     WHERE tp.embedding IS NOT NULL
       AND tp.user_id != $2
+      AND tp.user_id NOT LIKE 'guest-%'
       AND tp.onboarding_complete = true
       AND 1 - (tp.embedding <=> $1::vector) > $3
     ORDER BY tp.embedding <=> $1::vector

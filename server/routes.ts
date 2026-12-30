@@ -2,6 +2,7 @@ import { clubIds, eventSource } from "./campus-catalog";
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { isGuestId } from "@shared/guest";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { buildTraitsFromSelections, generateClusters, computeMatchScore, computeItemMatchScore, computeHobbyMatch, getTraitsFromProfile } from "./taste-engine";
 import { TRAIT_AXES, type Domain, interactions, tasteProfiles, items as itemsTable } from "@shared/schema";
@@ -268,7 +269,7 @@ export async function registerRoutes(
 
       const { recommendations: hybridResults, communityPicks } = await hybridRecommend(profile, availableItems, userId, domain);
 
-      const allInteractions = await db.select().from(interactions).where(sql`action IN ('like', 'love', 'save')`);
+      const allInteractions = isGuestId(userId) ? [] : await db.select().from(interactions).where(sql`action IN ('like', 'love', 'save') AND user_id NOT LIKE 'guest-%'`);
       const clubMembers: Record<string, string[]> = {};
       for (const inter of allInteractions) {
         if (!clubMembers[inter.itemId]) clubMembers[inter.itemId] = [];
@@ -753,7 +754,7 @@ export async function registerRoutes(
           fallbackReason = result.fallbackReason;
         }
 
-        const rsvps = await storage.getEventRsvps(event.id);
+        const rsvps = await storage.getEventRsvps(event.id, userId);
         const attendeeUserIds = rsvps.map(r => r.userId);
 
         let attendees: { id: string; firstName: string | null; lastName: string | null; profileImageUrl: string | null }[] = [];
@@ -819,7 +820,7 @@ export async function registerRoutes(
       const myProfile = await storage.getTasteProfile(userId);
       if (!myProfile) return res.json([]);
 
-      const rsvps = await storage.getEventRsvps(eventId);
+      const rsvps = await storage.getEventRsvps(eventId, userId);
       const otherUserIds = rsvps.map(r => r.userId).filter(id => id !== userId);
 
       const matchedAttendees = [];
@@ -1439,7 +1440,7 @@ export async function registerRoutes(
           personaScore = cosineSimilarityToScore(sim);
         }
 
-        const rsvps = await storage.getEventRsvps(event.id);
+        const rsvps = await storage.getEventRsvps(event.id, userId);
         const rsvpCount = rsvps.length;
         const hasRsvpd = rsvpEventIds.has(event.id);
 
@@ -1651,7 +1652,7 @@ export async function registerRoutes(
       });
 
       const eventMarkers = await Promise.all(upcomingEvents.map(async (event) => {
-        const rsvps = await storage.getEventRsvps(event.id);
+        const rsvps = await storage.getEventRsvps(event.id, userId);
         const rsvpCount = rsvps.length;
 
         let personaScore = 50;
@@ -1726,7 +1727,7 @@ export async function registerRoutes(
         return res.json([]);
       }
 
-      const rsvps = await storage.getEventRsvps(eventId);
+      const rsvps = await storage.getEventRsvps(eventId, userId);
       const otherUserIds = rsvps.map(r => r.userId).filter(id => id !== userId);
 
       const attendeeMatches: any[] = [];

@@ -10,6 +10,7 @@ import {
 } from "./embeddings";
 import { getTraitsFromProfile, computeMatchScore as traitMatchScore, computeItemMatchScore as traitItemMatchScore, computeHobbyMatch as traitHobbyMatch } from "./taste-engine";
 import { getEmbeddingNeighborCF } from "./collaborative-filtering";
+import { isGuestId } from "@shared/guest";
 
 export type ScoringMethod = "embedding" | "hybrid" | "trait_fallback";
 
@@ -159,7 +160,7 @@ export async function hybridRecommend(
   let cfScores: Map<string, number> = new Map();
   let hasCfData = false;
 
-  if (hasProfileEmbedding) {
+  if (hasProfileEmbedding && !isGuestId(userId)) {
     try {
       const cfResult = await getEmbeddingNeighborCF(userId, domain, profile.embedding!, 20);
       if (cfResult.candidates.length > 0) {
