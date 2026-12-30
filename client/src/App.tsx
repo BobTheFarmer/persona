@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 import LandingPage from "@/pages/landing";
+import PreviewPage from "@/pages/preview";
 import OnboardingPage from "@/pages/onboarding";
 import ProfilePage from "@/pages/profile";
 import RecommendationsPage from "@/pages/recommendations";
@@ -136,6 +137,8 @@ function AuthenticatedApp() {
 function AppContent() {
   const { user, isLoading } = useAuth();
   const [location] = useLocation();
+
+  if (location === "/preview") return <PreviewPage />;
 
   if (isLoading) {
     return (

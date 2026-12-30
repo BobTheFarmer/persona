@@ -24,7 +24,10 @@ export default function LandingPage() {
         <div>
         <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight leading-tight max-w-2xl">Find your next club.</h1>
         <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg mt-6">Answer our quick six-question personality quiz and browse Texas A&amp;M clubs that fit your unique interests!</p>
-        <Button asChild size="lg" className="mt-8" data-testid="button-get-started"><a href="/api/login">Get started</a></Button>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button asChild size="lg" data-testid="button-get-started"><a href="/api/login">Get started</a></Button>
+          <Button asChild size="lg" variant="outline"><a href="/preview">Try the demo</a></Button>
+        </div>
         </div>
         <figure aria-label="Example Persona DNA chart" className="min-w-0" data-testid="landing-dna-chart">
           <RadarChart traits={sampleTraits} size={380} className="flex justify-center" />
