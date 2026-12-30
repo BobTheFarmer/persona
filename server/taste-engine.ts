@@ -11,7 +11,9 @@ const TRAIT_LABELS: Record<string, string> = {
   adventure: "Adventure Drive",
 };
 
-export function getTraitsFromProfile(profile: TasteProfile): Record<string, number> {
+type ProfileTraits = Pick<TasteProfile, "traitNovelty" | "traitIntensity" | "traitCozy" | "traitStrategy" | "traitSocial" | "traitCreativity" | "traitNostalgia" | "traitAdventure">;
+
+export function getTraitsFromProfile(profile: ProfileTraits): Record<string, number> {
   return {
     novelty: profile.traitNovelty ?? 0.5,
     intensity: profile.traitIntensity ?? 0.5,
@@ -79,7 +81,7 @@ export function computeMatchScore(
 }
 
 export function computeItemMatchScore(
-  profile: TasteProfile,
+  profile: ProfileTraits,
   itemTraits: Record<string, number>
 ): { score: number; explanation: string } {
   const userTraits = getTraitsFromProfile(profile);
