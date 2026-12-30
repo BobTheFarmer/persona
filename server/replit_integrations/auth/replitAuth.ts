@@ -7,6 +7,8 @@ import { z } from "zod";
 import { db, pool } from "../../db";
 import { users, authCredentials } from "@shared/models/auth";
 import { hashPassword, verifyPassword } from "./password";
+import { createGuestAccount } from "../../guest-account";
+import { isGuestId } from "@shared/guest";
 
 declare global {
   namespace Express {
@@ -16,7 +18,7 @@ declare global {
 }
 
 declare module "express-session" {
-  interface SessionData { userId?: string; }
+  interface SessionData { userId?: string; guestExpiresAt?: number; }
 }
 
 export function getSession() {
@@ -72,6 +74,33 @@ export async function setupAuth(app: Express) {
     }
     next();
   });
+  app.post("/api/auth/guest", limitAuth, async (req, res, next) => {
+    try {
+      if (isGuestId(req.session.userId) && (req.session.guestExpiresAt ?? 0) > Date.now()) {
+        return res.json({ ok: true, expiresAt: req.session.guestExpiresAt });
+      }
+      if (req.session.userId && !isGuestId(req.session.userId)) {
+        return res.status(409).json({ message: "Sign out of your account before starting a temporary demo." });
+      }
+      const guest = await createGuestAccount();
+      req.session.regenerate(error => {
+        if (error) return next(error);
+        req.session.userId = guest.id;
+        req.session.guestExpiresAt = guest.expiresAt;
+        req.session.cookie.maxAge = guest.expiresAt - Date.now();
+        req.session.save(error => error ? next(error) : res.json({ ok: true, expiresAt: guest.expiresAt }));
+      });
+    } catch (error) { next(error); }
+  });
+  // Temporary accounts cannot look up real students; regular accounts cannot see guests.
+  app.use("/api/profile/:userId", (req, res, next) => {
+    const viewer = req.session.userId;
+    const target = req.params.userId;
+    if (viewer !== target && (isGuestId(viewer) || isGuestId(target))) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    next();
+  });
   app.get("/api/login", (_req, res) => res.set("Cache-Control", "no-store").type("html").send(loginPage()));
   for (const mode of ["login", "register"] as const) {
     app.post(`/api/auth/${mode}`, limitAuth, async (req, res, next) => {
@@ -118,7 +147,7 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = (req, res, next) => {
-  if (!req.session?.userId) return res.status(401).json({ message: "Unauthorized" });
+  if (!req.session?.userId || (isGuestId(req.session.userId) && (req.session.guestExpiresAt ?? 0) <= Date.now())) return res.status(401).json({ message: "Unauthorized" });
   req.user = { claims: { sub: req.session.userId } } as Express.User;
   next();
 };

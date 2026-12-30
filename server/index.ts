@@ -1,6 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
-import { registerClubPreview } from "./club-preview";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 
@@ -67,7 +66,6 @@ app.use((req, res, next) => {
 
 (async () => {
   const { seedDatabase } = await import("./seed");
-  registerClubPreview(app);
   await registerRoutes(httpServer, app);
   if (process.env.SEED_CATALOG !== "false") await seedDatabase();
 

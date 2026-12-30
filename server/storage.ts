@@ -14,6 +14,7 @@ import {
 } from "@shared/schema";
 import { users, type User, type UpsertUser } from "@shared/models/auth";
 import { db } from "./db";
+import { isGuestId } from "@shared/guest";
 import { eq, and, inArray, ne, desc, or, sql } from "drizzle-orm";
 
 export interface IStorage {
@@ -45,7 +46,7 @@ export interface IStorage {
   getEventCount(): Promise<number>;
 
   createEventRsvp(rsvp: InsertEventRsvp): Promise<EventRsvp>;
-  getEventRsvps(eventId: string): Promise<EventRsvp[]>;
+  getEventRsvps(eventId: string, viewerId?: string): Promise<EventRsvp[]>;
   getUserEventRsvps(userId: string): Promise<EventRsvp[]>;
   deleteEventRsvp(eventId: string, userId: string): Promise<void>;
   hasUserRsvpd(eventId: string, userId: string): Promise<boolean>;
@@ -131,12 +132,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUsersWithProfiles(excludeUserId: string): Promise<{ user: User; profile: TasteProfile }[]> {
+    if (isGuestId(excludeUserId)) return [];
     const results = await db
       .select({ user: users, profile: tasteProfiles })
       .from(users)
       .innerJoin(tasteProfiles, eq(users.id, tasteProfiles.userId))
       .where(and(
         ne(users.id, excludeUserId),
+        sql`${users.id} NOT LIKE 'guest-%'`,
         eq(tasteProfiles.onboardingComplete, true)
       ));
     return results;
@@ -184,8 +187,8 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
-  async getEventRsvps(eventId: string): Promise<EventRsvp[]> {
-    return db.select().from(eventRsvps).where(eq(eventRsvps.eventId, eventId));
+  async getEventRsvps(eventId: string, viewerId?: string): Promise<EventRsvp[]> {
+    return db.select().from(eventRsvps).where(and(eq(eventRsvps.eventId, eventId), isGuestId(viewerId) ? eq(eventRsvps.userId, viewerId!) : sql`${eventRsvps.userId} NOT LIKE 'guest-%'`));
   }
 
   async getUserEventRsvps(userId: string): Promise<EventRsvp[]> {
