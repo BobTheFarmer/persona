@@ -1,6 +1,6 @@
 # Persona
 
-[Live app](https://joinpersona.up.railway.app/)
+[Live app](https://joinpersona.up.railway.app/) · [Guest preview](https://joinpersona.up.railway.app/preview)
 
 Persona helps Texas A&M students discover campus clubs aligned with their interests.
 
@@ -13,13 +13,13 @@ Persona helps Texas A&M students discover campus clubs aligned with their intere
 
 ## Run locally
 
-The current Railway-ready source is on [cleanup/railway-ready](https://github.com/BobTheFarmer/persona/tree/cleanup/railway-ready). See [deployment instructions](https://github.com/BobTheFarmer/persona/blob/cleanup/railway-ready/DEPLOYMENT.md) for database and environment setup.
+See [deployment instructions](DEPLOYMENT.md) for database and environment setup.
 
 ```sh
-git switch cleanup/railway-ready
 npm ci
 npm run check
+npm test
 npm run build
 ```
 
-Recommendations can fall back to trait matching when embeddings are disabled or unavailable. Persona is a student prototype, not an official university directory.
+Recommendations can fall back to trait matching when embeddings are disabled or unavailable. The guest preview uses sample interests and the public club catalog. Persona is a student prototype, not an official university directory.

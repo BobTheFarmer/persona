@@ -15,7 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  Users, UserPlus, ChevronDown, Sparkles,
+  Users, UserPlus, ChevronDown, Info,
   Phone, ExternalLink, Share2, Link2, Search,
   Heart, RotateCcw,
 } from "lucide-react";
@@ -127,8 +127,9 @@ function MyFriendsTab() {
       <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8 h-full">
         <Users className="h-12 w-12 text-muted-foreground/30" />
         <p className="text-sm text-muted-foreground text-center">
-          No friends yet. Switch to "Find Friends" to discover people with similar interests.
+          Friend connections are not available yet. Find people through a club or campus event in the meantime.
         </p>
+        <div className="flex flex-wrap justify-center gap-3"><Link href="/recommendations" className="rounded-md border px-4 py-2 text-sm">Browse clubs</Link><Link href="/events" className="rounded-md border px-4 py-2 text-sm">See campus events</Link></div>
       </div>
     );
   }
@@ -299,7 +300,7 @@ function DiscoverTab() {
       <div className="flex flex-col items-center justify-center gap-3 p-8 h-full">
         <UserPlus className="h-12 w-12 text-muted-foreground/30" />
         <p className="text-sm text-muted-foreground text-center">
-          No new suggestions right now. Check back later as more people join.
+          No people to suggest yet. Browse clubs and events to find your community.
         </p>
       </div>
     );
@@ -490,7 +491,7 @@ function SuggestionCard({
 
         {suggestion.whyMatched.length > 0 && (
           <div className="flex items-start gap-2 text-xs text-white/50">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/70" />
+            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/70" />
             <span>{suggestion.whyMatched.join(" / ")}</span>
           </div>
         )}
@@ -514,11 +515,11 @@ function SuggestionCard({
           <Button
             className="flex-1 bg-primary text-primary-foreground border-primary"
             onClick={onAddFriend}
-            disabled={isAdding}
+            disabled={true}
             data-testid={`button-add-friend-${suggestion.id}`}
           >
             <UserPlus className="h-4 w-4 mr-2" />
-            Add Friend
+            Friend requests coming soon
           </Button>
         </div>
 

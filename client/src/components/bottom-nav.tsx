@@ -30,7 +30,7 @@ export function BottomNav() {
                 data-testid={`nav-${item.title.toLowerCase().replace(/\s/g, "-")}`}
               >
                 <item.icon className={cn("h-5 w-5", isActive && "text-primary")} />
-                <span className={cn("text-[10px] font-medium", isActive && "text-primary")}>{item.title}</span>
+                <span className={cn("text-xs font-medium", isActive && "text-primary")}>{item.title}</span>
               </button>
             </Link>
           );
