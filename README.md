@@ -1,6 +1,6 @@
 # Persona
 
-[Live app](https://joinpersona.up.railway.app/) · [Guest preview](https://joinpersona.up.railway.app/preview)
+[Live app](https://joinpersona.up.railway.app/) · [Try demo](https://joinpersona.up.railway.app/preview)
 
 Persona helps Texas A&M students discover campus clubs aligned with their interests.
 
@@ -22,4 +22,4 @@ npm test
 npm run build
 ```
 
-Recommendations can fall back to trait matching when embeddings are disabled or unavailable. The guest preview uses sample interests and the public club catalog. Persona is a student prototype, not an official university directory.
+Recommendations can fall back to trait matching when embeddings are disabled or unavailable. The demo starts the real quiz using a private, temporary account. Persona is a student prototype, not an official university directory.
