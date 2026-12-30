@@ -1,3 +1,4 @@
+import { clubIds, eventSource } from "./campus-catalog";
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -11,15 +12,7 @@ import { recomputeTasteEmbedding, deriveEmbeddingFromProfile, checkEmbeddingHeal
 import { db, pool } from "./db";
 import { sql } from "drizzle-orm";
 
-function demoAuth(req: any, res: any, next: any) {
-  if (process.env.DEMO_BYPASS_AUTH === "true") {
-    if (!req.user) {
-      req.user = { claims: { sub: "49486139" } };
-    }
-    return next();
-  }
-  return isAuthenticated(req, res, next);
-}
+const demoAuth = isAuthenticated;
 
 function computeClubUrgency(club: any): { urgencyScore: number; urgencyLabel: string; deadline: string | null } {
   const now = new Date();
@@ -115,6 +108,10 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   await setupAuth(app);
+  // Legacy hackathon tools can mutate other accounts: never expose them.
+  app.use(["/api/demo", "/api/debug", "/api/admin"], (_req, res) => {
+    res.status(404).json({ message: "Not found" });
+  });
   registerAuthRoutes(app);
 
   app.post("/api/demo/bootstrap", demoAuth, async (req: any, res) => {
@@ -576,7 +573,7 @@ export async function registerRoutes(
       const myClubIds = new Set(myInteractions.filter(i => i.action === "like" || i.action === "love" || i.action === "save").map(i => i.itemId));
       const myEventIds = new Set(myRsvps.map(r => r.eventId));
 
-      const allItems = await db.select().from(itemsTable);
+      const allItems = (await db.select().from(itemsTable)).filter(item=>clubIds.includes(item.id));
       const allEvents = await storage.getEvents();
       const itemMap = new Map(allItems.map(i => [i.id, i]));
       const eventMap = new Map(allEvents.map(e => [e.id, e]));
@@ -612,7 +609,7 @@ export async function registerRoutes(
           lastName: user.lastName,
           profileImageUrl: user.profileImageUrl,
           instagramUrl: user.instagramUrl,
-          phoneNumber: user.phoneNumber,
+          phoneNumber: null,
           gradYear: user.gradYear,
           classStanding: user.classStanding,
           topClusters: profile?.topClusters || [],
@@ -643,7 +640,7 @@ export async function registerRoutes(
       const myEventIds = new Set(myRsvps.map(r => r.eventId));
 
       const usersWithProfiles = await storage.getUsersWithProfiles(userId);
-      const allItems = await db.select().from(itemsTable);
+      const allItems = (await db.select().from(itemsTable)).filter(item=>clubIds.includes(item.id));
       const allEvents = await storage.getEvents();
       const itemMap = new Map(allItems.map(i => [i.id, i]));
       const eventMap = new Map(allEvents.map(e => [e.id, e]));
@@ -688,7 +685,7 @@ export async function registerRoutes(
               lastName: user.lastName,
               profileImageUrl: user.profileImageUrl,
               instagramUrl: user.instagramUrl,
-              phoneNumber: user.phoneNumber,
+              phoneNumber: null,
               gradYear: user.gradYear,
               classStanding: user.classStanding,
               matchScore: hybridResult.hybridScore,
@@ -709,17 +706,8 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/friends/:friendId", demoAuth, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const { friendId } = req.params;
-      if (userId === friendId) return res.status(400).json({ message: "Cannot friend yourself" });
-      const friendship = await storage.addFriend(userId, friendId);
-      res.json(friendship);
-    } catch (error) {
-      console.error("Error adding friend:", error);
-      res.status(500).json({ message: "Failed to add friend" });
-    }
+  app.post("/api/friends/:friendId", demoAuth, (_req, res) => {
+    res.status(409).json({ message: "Friend requests are not available yet. Mutual consent is required before this feature opens." });
   });
 
   app.delete("/api/friends/:friendId", demoAuth, async (req: any, res) => {
@@ -780,6 +768,7 @@ export async function registerRoutes(
 
         return {
           ...event,
+          ...eventSource(event.id),
           matchScore,
           predictedEnjoyment,
           distanceBucket,
@@ -845,7 +834,7 @@ export async function registerRoutes(
           firstName: user.firstName,
           lastName: user.lastName,
           profileImageUrl: user.profileImageUrl,
-          email: user.email,
+          email: null,
           matchScore: hybridResult.hybridScore,
           vectorScore: hybridResult.vectorScore,
           color: hybridResult.color,
@@ -1563,7 +1552,7 @@ export async function registerRoutes(
         } else if (cat === "campus") {
           whyShort = mutualFriendsGoingCount > 0
             ? `${mutualFriendsGoingCount} friends going + campus community event`
-            : personaScore >= 70 ? "Strong match to your campus interests" : "Popular campus event near you";
+            : personaScore >= 70 ? "Strong match to your campus interests" : "Campus event near you";
         } else {
           if (overlappingTraits.length > 0) {
             whyShort = `Matches your ${overlappingTraits.join(" + ")} energy`;
@@ -1598,6 +1587,7 @@ export async function registerRoutes(
 
         return {
           id: event.id,
+          ...eventSource(event.id),
           title: event.title,
           description: event.description,
           category: event.category,
@@ -1648,7 +1638,7 @@ export async function registerRoutes(
       const profile = await storage.getTasteProfile(userId);
 
       const allEvents = await storage.getEvents();
-      const allItems = await db.select().from(itemsTable);
+      const allItems = (await db.select().from(itemsTable)).filter(item=>clubIds.includes(item.id));
 
       const now = new Date();
       const in48h = new Date(now.getTime() + 48 * 60 * 60 * 1000);
@@ -1688,6 +1678,7 @@ export async function registerRoutes(
         return {
           type: "event" as const,
           id: event.id,
+          ...eventSource(event.id),
           title: event.title,
           category: event.category,
           location: event.location,
